@@ -7,6 +7,10 @@ updates:
       day: monday
       timezone: Asia/Tokyo
     open-pull-requests-limit: 10
+    # Remove once @astrojs/check and typescript-eslint support TypeScript 7.
+    ignore:
+      - dependency-name: typescript
+        versions: ['7.x']
     cooldown:
       default-days: 7
     groups:
