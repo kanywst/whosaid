@@ -138,7 +138,7 @@ jobs:
       # exits green leaves the PR unreviewed behind a passing check. Silence
       # alone is fine (nothing to add); silence WITH a refusal is the failure.
       - name: Fail on a review that was not delivered
-        if: always() && steps.claude.outputs.conclusion == 'success'
+        if: always() && steps.claude.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -163,13 +163,14 @@ jobs:
           fi
           denials=unknown
           if [ -n "${EXECUTION_FILE:-}" ] && [ -f "$EXECUTION_FILE" ]; then
-            denials=$(jq -r '[.. | objects | select(.type? == "result") | .permission_denials_count?]
-              | map(select(. != null)) | last // 0' "$EXECUTION_FILE" 2>/dev/null || echo unknown)
+            denials=$(jq -r '[.[] | select(.type == "result")] | last
+              | if (.permission_denials | type) == "array" then (.permission_denials | length)
+                else .permission_denials_count // "unknown" end' "$EXECUTION_FILE" 2>/dev/null || echo unknown)
           fi
           echo "denied tool calls: $denials"
           if [ "$denials" = "0" ]; then
             echo "::notice::The review posted nothing and nothing was refused, so it had nothing to add."
             exit 0
           fi
-          echo "::error::The review ran, was refused a tool call ($denials), and posted nothing. Widen --allowedTools above."
+          echo "::error::No review was posted. Check the execution trace and allowed tools (denials: $denials)."
           exit 1
