@@ -107,16 +107,31 @@ jobs:
       - name: Report the review outcome
         if: always()
         env:
-          CONCLUSION: ${{ steps.claude.outputs.conclusion }}
+          CONCLUSION: ${{ steps.claude.outcome }}
           EXECUTION_FILE: ${{ steps.claude.outputs.execution_file }}
         run: |
           echo "action conclusion: '${CONCLUSION}'"
-          echo "execution file:    '${EXECUTION_FILE}'"
-          if [ -n "${EXECUTION_FILE:-}" ] && [ -f "$EXECUTION_FILE" ]; then
-            jq -r '[.. | objects | select(.type? == "result") | .permission_denials?]
-              | map(select(. != null)) | last // [] | .[]
-              | "denied: \(.tool_name // "?") \(.tool_input | tojson | .[0:200])"' \
-              "$EXECUTION_FILE" 2>/dev/null || true
+          if [ "$CONCLUSION" = failure ]; then
+            if [ ! -s "$EXECUTION_FILE" ]; then
+              echo "::error::Claude failed before saving an execution trace."
+              exit 1
+            fi
+            # The SDK trace can include private prompts and tool inputs. Emit only fixed labels.
+            reason=$(jq -r '
+              [.[] | select(.type == "result" or (.type == "assistant" and .error))
+                | (.error, .result, .errors[]?, .message.content[]?.text) | strings]
+              | join(" ") | ascii_downcase
+              | if test("expired|revoked") then "credential expired or revoked"
+                elif test("401|authentication|unauthorized|invalid.*token|not logged in|please run /login") then "authentication failed"
+                elif test("429|rate.limit|usage.limit|hit your limit|quota") then "usage or rate limit"
+                elif test("billing|credit balance|subscription") then "billing or subscription"
+                elif test("model.*(access|available|not found|exist|support)") then "model unavailable"
+                elif test("403|forbidden|permission_error") then "access denied"
+                elif test("overloaded|529|503") then "service unavailable"
+                elif test("timeout|connection error") then "network error"
+                else "unclassified SDK error" end
+            ' "$EXECUTION_FILE")
+            echo "::error::Claude review failed: $reason"
           fi
 
       # A review that runs, is refused a tool call on the way to posting, and
