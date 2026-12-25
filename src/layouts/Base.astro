@@ -46,6 +46,11 @@ const og = new URL(image ?? asset('og.png'), Astro.site).href;
     <meta property="og:locale" content={locale === 'en' ? 'en_US' : 'ja_JP'} />
     <meta name="twitter:card" content="summary" />
     <meta name="color-scheme" content="light dark" />
+    <!-- page views, counted without cookies; the host is in the path because every site shares one GoatCounter account -->
+    <script is:inline>
+      window.goatcounter = { path: (p) => location.host + p };
+    </script>
+    <script is:inline async data-goatcounter="https://kanywst.goatcounter.com/count" src="https://gc.zgo.at/count.js"></script>
   </head>
   <body>
     <svg class="filters-defs" width="0" height="0" aria-hidden="true" focusable="false">
