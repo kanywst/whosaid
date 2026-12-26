@@ -87,6 +87,7 @@ const og = new URL(image ?? asset('og.png'), Astro.site).href;
     </a>
     <header class="masthead">
       <a class="wordmark" href={href(locale)} aria-label={s.site}>
+        <img src={asset('logo.svg')} alt="" width="48" height="48" />
         <span class="wordmark-en">whosaid</span>
       </a>
       <nav aria-label={locale === 'en' ? 'Main' : 'メイン'}>

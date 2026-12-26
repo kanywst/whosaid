@@ -1,3 +1,5 @@
+![A raven holding a red quotation mark in its beak](public/logo.svg)
+
 # whosaid
 
 [![CI](https://github.com/kanywst/whosaid/actions/workflows/ci.yml/badge.svg)](https://github.com/kanywst/whosaid/actions/workflows/ci.yml)
